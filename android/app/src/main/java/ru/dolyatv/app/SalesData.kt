@@ -118,7 +118,7 @@ object SalesData {
         val months = data.keys()
         while (months.hasNext()) {
             val key = months.next()
-            if (!key.matches(Regex("""\\d{4}-(0[1-9]|1[0-2])"""))) return false
+            if (!key.matches(Regex("""\d{4}-(0[1-9]|1[0-2])"""))) return false
             val monthData = data.optJSONObject(key) ?: return false
             val days = monthData.keys()
             while (days.hasNext()) {
