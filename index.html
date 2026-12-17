@@ -165,12 +165,15 @@ textarea{background:#0d110e;border-color:#374038;color:var(--ink)}
 @media(min-width:520px){main{padding-left:18px;padding-right:18px}.card{padding:20px}.total{font-size:48px}}
 
 
-/* Keep the black + lime palette on every system theme */
-:root:not([data-theme="light"]),:root[data-theme="dark"]{
- color-scheme:dark;
- --bg:#080909;--card:#151716;--ink:#f4f6f1;--mute:#929991;--line:#292e2a;
- --field:#0c100d;--fieldline:#3a453b;--c1:#a7e83f;--c2:#7dbd36;--c3:#c1ff4a;
+
+/* Force the reference palette regardless of the app/system theme */
+:root,:root[data-theme="light"],:root[data-theme="dark"]{
+ color-scheme:dark!important;
+ --bg:#080909!important;--card:#151716!important;--ink:#f4f6f1!important;--mute:#929991!important;--line:#292e2a!important;
+ --field:#0c100d!important;--fieldline:#3a453b!important;--c1:#a7e83f!important;--c2:#7dbd36!important;--c3:#c1ff4a!important;
 }
+#sum,#wsum{background:linear-gradient(145deg,#1c211d,#121613)!important;color:#f7f9f4!important;--mute:#a5aea3!important;--line:#303832!important;--c1:#a9ed43!important;--c2:#7fc53b!important;--c3:#d0ff65!important}
+nav button.on{background:#b4f34b!important;color:#12170e!important}
 
 </style>
 </head>
