@@ -20,7 +20,7 @@ class MainActivity:Activity(){
   root.addView(label(String.format(Locale.US,"%.1f%%",share),42f,lime,true));root.addView(label("Оборот: "+fmt.format(total)+" ₽",17f))
   SalesData.brands.forEachIndexed{i,b->root.addView(label(b+": "+fmt.format(t[i])+" ₽",15f))}
   root.addView(label("Быстро добавить продажу",18f,white,true))
-  val amount=EditText(this).apply{hint="Сумма, ₽";inputType=8194;setTextColor(white);setHintTextColor(muted);singleLine=true}
+  val amount=EditText(this).apply{hint="Сумма, ₽";inputType=8194;setTextColor(white);setHintTextColor(muted);setSingleLine(true)}
   root.addView(amount,LinearLayout.LayoutParams(-1,-2))
   SalesData.brands.forEachIndexed{i,b->root.addView(action("+ "+b){
    val v=amount.text.toString().replace(',','.').toDoubleOrNull()
