@@ -95,6 +95,11 @@ p{margin:4px 0}
 .wk{background:var(--bg);border-radius:16px;padding:12px}
 nav button.on{background:var(--c3);color:#fff}
 .btn{border-radius:14px}
+.qa #neg{-webkit-appearance:checkbox;appearance:checkbox;width:20px;height:20px;margin:10px 6px 0 0;vertical-align:-4px}
+#amt,#file{width:100%;height:46px;margin-top:8px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:8px 12px}
+.row{display:flex;gap:8px}.row .btn{padding:0 4px;border-bottom:4px solid}
+.bad{outline:2px solid #e5484d}
+.ch{display:flex;gap:8px;margin:8px 0 16px}.ch div{flex:1;text-align:center;font-size:12px}.ch s{display:flex;align-items:flex-end;height:90px;text-decoration:none}.ch i{display:block;width:100%;background:var(--c3);border-radius:6px 6px 0 0}
 </style>
 </head>
 <body>
@@ -109,6 +114,11 @@ nav button.on{background:var(--c3);color:#fff}
 
   <section id="v-in">
     <div class="card" id="sum"></div>
+    <div class="card qa"><h2>Продажа за сегодня</h2><div class="sub" id="td"></div>
+      <input id="amt" inputmode="decimal" autocomplete="off" placeholder="Сумма, ₽">
+      <label class="sub"><input type="checkbox" id="neg"> вычесть (исправление)</label>
+      <div class="row" id="qb"></div><div class="msg" id="qm"></div>
+      <button class="btn" id="undo">Отменить последнее действие</button></div>
     <div class="card" id="days"></div>
   </section>
 
@@ -118,12 +128,16 @@ nav button.on{background:var(--c3);color:#fff}
   </section>
 
   <section id="v-set" class="hid">
+    <div class="card" id="stats"></div>
     <div class="card">
       <h2>Резервная копия</h2>
       <p class="sub">Данные хранятся только в этом браузере на телефоне. Если очистишь данные сайта, они пропадут — поэтому иногда копируй их.</p>
       <button class="btn pri" id="exp">Скопировать копию</button>
       <textarea id="ta" placeholder="Сюда вставь копию, чтобы восстановить данные"></textarea>
       <button class="btn" id="imp">Восстановить из вставленного</button>
+      <button class="btn" id="dl">Скачать копию файлом</button>
+      <label class="sub">Восстановить из файла<input type="file" id="file" accept=".json,.txt,application/json"></label>
+      <button class="btn" id="auto">Вернуть автокопию</button>
       <div class="msg" id="msg"></div>
     </div>
     <div class="card">
@@ -134,6 +148,7 @@ nav button.on{background:var(--c3);color:#fff}
     <div class="card">
       <button class="btn dng" id="clr">Очистить выбранный месяц</button>
     </div>
+    <div class="card"><h2>История</h2><div id="hist" class="sub"></div></div>
   </section>
 </main>
 
@@ -159,19 +174,26 @@ nav button.on{background:var(--c3);color:#fff}
   };
   var KEY='dolya-tv:v1';
   var BR=[{n:'Левак',c:'var(--c1)'},{n:'Haier',c:'var(--c2)'},{n:'Hisense',c:'var(--c3)'}];
+  var ORD=[2,1,0];
   var MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
   var WD=['пн','вт','ср','чт','пт','сб','вс'];
-  var store={};
-  try{var raw=LS.get(KEY);if(raw)store=JSON.parse(raw)||{};}catch(e){store={};}
-  function save(){try{LS.set(KEY,JSON.stringify(store));}catch(e){}}
-  // Данные из Excel (ноябрь 2026) — загружаются один раз при первом запуске
-  try{
-    if(!LS.get(KEY+':seed')){
-      if(!store['2026-11'])store['2026-11']={1:[486189,55898,170895],2:[102094,53498,59698],3:[198992,25999,0],4:[275089,0,365194],5:[28097,0,247994]};
-      save();LS.set(KEY+':seed','1');
-    }
-  }catch(e){}
-
+  var store={},locked=false;
+  function valid(o){
+    if(!o||typeof o!=='object'||Array.isArray(o))return false;
+    return Object.keys(o).every(function(k){var m=o[k];return /^\d{4}-\d{2}$/.test(k)&&m&&typeof m==='object'&&Object.keys(m).every(function(d){
+      return +d>=1&&+d<=31&&Array.isArray(m[d])&&m[d].length===3&&m[d].every(function(x){return typeof x==='number'&&isFinite(x)&&x>=0})})});
+  }
+  function warn(t){var w=document.getElementById('warn');w.textContent=t;w.classList.remove('hid')}
+  function load(){
+    var raw=LS.get(KEY);if(!raw){store={};locked=false;return}
+    try{var o=JSON.parse(raw);if(!valid(o))throw 0;store=o;locked=false}
+    catch(e){locked=true;store={};LS.set(KEY+':corrupt',raw);warn('Сохранённые данные повреждены. Они не изменены, ввод заблокирован. Восстановите резервную копию на вкладке «Данные».')}
+  }
+  function save(){LS.set(KEY,JSON.stringify(store));if(!lsOk)warn('Не удалось сохранить на устройстве! Скопируйте копию на вкладке «Данные».')}
+  function getLog(){try{var l=JSON.parse(LS.get(KEY+':log'));return Array.isArray(l)?l:[]}catch(e){return[]}}
+  function putLog(l){LS.set(KEY+':log',JSON.stringify(l.slice(-100)))}
+  function addLog(e){e.t=Date.now();var l=getLog();l.push(e);putLog(l)}
+  load();
   var now=new Date();
   var Y=now.getFullYear(),M=now.getMonth();
   var openDay=(now.getDate());
@@ -180,8 +202,9 @@ nav button.on{background:var(--c3);color:#fff}
   function mk(){return Y+'-'+String(M+1).padStart(2,'0')}
   function dim(){return new Date(Y,M+1,0).getDate()}
   function getDay(d){var m=store[mk()];return (m&&m[d])||[0,0,0]}
-  function setVal(d,i,v){var k=mk();store[k]=store[k]||{};var a=(store[k][d]||[0,0,0]).slice();a[i]=v;
-    if(a.every(function(x){return !x}))delete store[k][d];else store[k][d]=a;save();}
+  function put(k,d,a){store[k]=store[k]||{};if(a.every(function(x){return !x}))delete store[k][d];else store[k][d]=a}
+  function setVal(k,d,i,v){load();if(locked)return false;var old=((store[k]||{})[d]||[0,0,0]).slice(),a=old.slice();a[i]=Math.round(v*100)/100;
+    if(a[i]===old[i])return true;put(k,d,a);save();addLog({k:k,d:d,i:i,a:old[i],b:a[i]});return true}
   function sum(a){return a[0]+a[1]+a[2]}
   function rub(n){return Math.round(n).toLocaleString('ru-RU')+' ₽'}
   function pc(v,t){return t?(v/t*100).toFixed(1).replace('.',',')+'%':'0%'}
@@ -203,24 +226,29 @@ nav button.on{background:var(--c3);color:#fff}
 
   function legend(t){
     var T=sum(t);
-    return '<div class="legend">'+BR.map(function(b,i){
+    return '<div class="legend">'+ORD.map(function(i){var b=BR[i];
       return '<div class="lg"><span class="dot" style="background:'+b.c+'"></span>'+b.n+'<b>'+rub(t[i])+'</b><span class="p">'+pc(t[i],T)+'</span></div>'}).join('')+'</div>';
   }
 
   function renderSum(){
     var t=monthTot();
-    var h='<div class="sub">Оборот за месяц</div><div class="total">'+rub(sum(t))+'</div>'+barHtml(t)+legend(t);
+    var h='<div class="sub">Доля Hisense за месяц</div><div class="total">'+pc(t[2],sum(t))+'</div><div>Оборот '+rub(sum(t))+'</div>'+barHtml(t)+legend(t);
     $('sum').innerHTML=h;
     $('wsum').innerHTML=h;
   }
 
   function renderWeeks(){
     var ws=weeks(),mm=p2(M+1);
-    $('weeks').innerHTML=ws.map(function(w,k){
-      var T=sum(w.t);
-      return '<div class="wk"><h3>Неделя '+(k+1)+'<span>'+p2(w.from)+'.'+mm+(w.to!==w.from?'–'+p2(w.to)+'.'+mm:'')+' · '+rub(T)+'</span></h3>'+barHtml(w.t)+
-        '<table><tr><th></th><th>Оборот</th><th>Доля</th></tr>'+BR.map(function(b,i){
-          return '<tr><td><span class="dot" style="background:'+b.c+';display:inline-block;margin-right:6px;vertical-align:-1px"></span>'+b.n+'</td><td>'+rub(w.t[i])+'</td><td>'+pc(w.t[i],T)+'</td></tr>'}).join('')+'</table></div>';
+    function sh(w,i){var T=sum(w.t);return T?w.t[i]/T*100:0}
+    function sg(n,f){return (n>0?'+':n<0?'−':'')+f(Math.abs(n))}
+    function pp(n){return n.toFixed(1).replace('.',',')+' п.п.'}
+    $('weeks').innerHTML='<h2>Доля Hisense по неделям</h2><div class="ch">'+ws.map(function(w,k){return '<div><s><i style="height:'+sh(w,2)+'%"></i></s>'+Math.round(sh(w,2))+'%<br>н'+(k+1)+'</div>'}).join('')+'</div>'+
+    ws.map(function(w,k){
+      var T=sum(w.t),q=ws[k-1],cmp=q&&T&&sum(q.t);
+      return '<div class="wk"><h3>Неделя '+(k+1)+'<span>'+p2(w.from)+'.'+mm+'–'+p2(w.to)+'.'+mm+' · '+rub(T)+'</span></h3>'+barHtml(w.t)+
+        (cmp?'<p class="sub">Оборот к прошлой неделе: '+sg(T-sum(q.t),rub)+'</p>':'')+
+        '<table><tr><th></th><th>Оборот</th><th>Доля</th><th>Изм. доли</th></tr>'+ORD.map(function(i){
+          return '<tr><td>'+BR[i].n+'</td><td>'+rub(w.t[i])+'</td><td>'+pc(w.t[i],T)+'</td><td>'+(cmp?sg(sh(w,i)-sh(q,i),pp):'—')+'</td></tr>'}).join('')+'</table></div>';
     }).join('');
   }
 
@@ -230,7 +258,7 @@ nav button.on{background:var(--c3);color:#fff}
   }
   function pctLine(d){
     var a=getDay(d),T=sum(a);
-    return BR.map(function(b,i){return '<span>'+b.n+' '+pc(a[i],T)+'</span>'}).join('');
+    return ORD.map(function(i){var b=BR[i];return '<span>'+b.n+' '+pc(a[i],T)+'</span>'}).join('');
   }
 
   function renderDays(){
@@ -239,7 +267,7 @@ nav button.on{background:var(--c3);color:#fff}
       var a=getDay(d),wi=wdIdx(d);
       out+='<div class="day'+(d===openDay?' open':'')+(isToday(d)?' today':'')+(wi>=5?' we':'')+'" id="d'+d+'" data-d="'+d+'">'+
         '<button class="dh" type="button">'+dayHead(d)+'</button><div class="di">'+
-        BR.map(function(b,i){return '<div><label for="i'+d+'_'+i+'"><em style="background:'+b.c+'"></em>'+b.n+'</label><div class="fw"><input id="i'+d+'_'+i+'" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="0" value="'+(a[i]||'')+'"><button type="button" class="pl mn" data-op="-" tabindex="-1" aria-label="Минус">−</button><button type="button" class="pl" data-op="+" tabindex="-1" aria-label="Плюс">+</button></div></div>'}).join('')+
+        ORD.map(function(i){var b=BR[i];return '<div><label for="i'+d+'_'+i+'"><em style="background:'+b.c+'"></em>'+b.n+'</label><div class="fw"><input id="i'+d+'_'+i+'" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="0" value="'+(a[i]||'')+'"><button type="button" class="pl mn" data-op="-" tabindex="-1" aria-label="Минус">−</button><button type="button" class="pl" data-op="+" tabindex="-1" aria-label="Плюс">+</button></div></div>'}).join('')+
         '<div class="pcts">'+pctLine(d)+'</div></div></div>';
     }
     $('days').innerHTML=out;
@@ -247,7 +275,7 @@ nav button.on{background:var(--c3);color:#fff}
 
   function renderAll(){
     $('mt').textContent=MN[M]+' '+Y;
-    renderSum();renderDays();renderWeeks();
+    renderSum();renderDays();renderWeeks();renderExtra();
   }
 
   $('days').addEventListener('click',function(e){
@@ -257,20 +285,79 @@ nav button.on{background:var(--c3);color:#fff}
     var o=document.querySelector('.day.open');if(o)o.classList.remove('open');
     if(!was){day.classList.add('open');openDay=d;var f=day.querySelector('input');setTimeout(function(){f.focus()},0)}else openDay=0;
   });
-  $('days').addEventListener('input',function(e){
+  // сумма или выражение; 1.000.000 и 1,000,000 — это миллион. null = ошибка
+  function calc(str){
+    var x=String(str).replace(/\s/g,'').replace(/[−–]/g,'-').replace(/[+-]$/,'');if(!x)return 0;
+    var N='(?:\\d{1,3}(?:([.,])\\d{3})(?:\\1\\d{3})*|\\d+(?:[.,]\\d{1,2})?)';
+    var re=new RegExp('^([+-]?)('+N.replace('\\1','\\3')+')'),t=0,first=true,m;
+    while(x){m=x.match(re);if(!m||(!first&&!m[1]))return null;
+      var n=m[2],g=/^\d{1,3}([.,]\d{3})+$/.test(n);
+      if(g&&n.indexOf('.')>=0&&n.indexOf(',')>=0)return null;
+      t+=(m[1]==='-'?-1:1)*parseFloat(g?n.replace(/[.,]/g,''):n.replace(',','.'));x=x.slice(m[0].length);first=false}
+    return t>=0?Math.round(t*100)/100:null;
+  }
+  function refresh(){renderSum();renderWeeks();renderExtra()}
+  $('days').addEventListener('change',function(e){
     var el=e.target;if(el.tagName!=='INPUT')return;
-    var day=el.closest('.day'),d=+day.dataset.d,i=+el.dataset.i;
-    var v=calc(el.value);
-    setVal(d,i,v);
-    day.querySelector('.dh').innerHTML=dayHead(d);
-    day.querySelector('.pcts').innerHTML=pctLine(d);
-    renderSum();renderWeeks();
+    var day=el.closest('.day'),d=+day.dataset.d,i=+el.dataset.i,v=calc(el.value);
+    el.classList.toggle('bad',v===null);
+    if(v===null){el.title='Не сохранено';alert('Не сохранено: проверьте сумму. Прежнее значение осталось.');el.value=getDay(d)[i]||'';el.classList.remove('bad');return}
+    if(!setVal(mk(),d,i,v))return;
+    el.value=v||'';el.defaultValue=el.value;
+    day.querySelector('.dh').innerHTML=dayHead(d);day.querySelector('.pcts').innerHTML=pctLine(d);refresh();
   });
+  $('days').addEventListener('keydown',function(e){if(e.key==='Enter')e.target.blur()});
 
-  function calc(s){var t=0;(String(s).replace(/\s/g,'').replace(/,/g,'.').replace(/[−–]/g,'-').match(/[+-]?[^+-]+/g)||[]).forEach(function(p){var x=parseFloat(p);if(isFinite(x))t+=x});return t>0?Math.round(t*100)/100:0}
+  function today(){var n=new Date();return {k:n.getFullYear()+'-'+p2(n.getMonth()+1),d:n.getDate()}}
+  function desc(e){return e.label||(e.d+'.'+e.k.slice(5)+' '+BR[e.i].n+': '+rub(e.a)+' → '+rub(e.b))}
+  function renderExtra(){
+    var x=today(),a=(store[x.k]||{})[x.d]||[0,0,0];
+    $('td').textContent=ORD.map(function(i){return BR[i].n+' '+rub(a[i])}).join(' · ');
+    var t=monthTot(),n=Object.keys(store[mk()]||{}).length;
+    $('stats').innerHTML='<h2>Итоги месяца: '+rub(sum(t))+'</h2><p class="sub">Дней с продажами: '+n+', в среднем за такой день '+rub(n?sum(t)/n:0)+'</p>'+legend(t);
+    var l=getLog();$('undo').disabled=!l.length;
+    $('hist').innerHTML=l.slice(-20).reverse().map(function(e){return '<p>'+new Date(e.t).toLocaleString('ru-RU')+'<br>'+desc(e)+'</p>'}).join('')||'Пока пусто';
+  }
+  $('qb').innerHTML=ORD.map(function(i){return '<button type="button" class="btn" data-i="'+i+'" style="border-bottom-color:'+BR[i].c+'">'+BR[i].n+'</button>'}).join('');
+  $('qb').onclick=function(e){
+    var b=e.target.closest('button');if(!b)return;
+    var v=calc($('amt').value),i=+b.dataset.i,x=today();load();
+    var r=((store[x.k]||{})[x.d]||[0,0,0])[i]+($('neg').checked?-v:v);
+    if(!v||r<0){$('qm').textContent=r<0?'Нельзя вычесть больше, чем внесено.':'Введите сумму.';return}
+    if(!setVal(x.k,x.d,i,r))return;
+    $('qm').textContent=BR[i].n+': '+($('neg').checked?'−':'+')+rub(v);$('amt').value='';$('neg').checked=false;renderAll();
+  };
+  $('undo').onclick=function(){
+    var l=getLog(),e=l.pop();if(!e||!confirm('Отменить: '+desc(e)+'?'))return;
+    load();
+    if(e.before){store=e.before;locked=false}
+    else{if(locked)return;var a=((store[e.k]||{})[e.d]||[0,0,0]).slice();a[e.i]=e.a;put(e.k,e.d,a)}
+    save();putLog(l);renderAll();$('qm').textContent='Отменено.';
+  };
+  function replaceAll(next,label){
+    LS.set(KEY+':auto',JSON.stringify(store));
+    if(!locked)addLog({label:label,before:JSON.parse(JSON.stringify(store))});
+    store=next;locked=false;save();renderAll();
+  }
+  function restore(text){
+    try{var o=JSON.parse(text);if(!valid(o)||!Object.keys(o).length)throw 0;
+      load();if(!confirm('Заменить все данные данными из копии (месяцев: '+Object.keys(o).length+')?'))return;
+      replaceAll(o,'Восстановление из копии');$('ta').value='';$('warn').classList.add('hid');say('Данные восстановлены.');
+    }catch(e){say('Это не копия «Доли ТВ». Данные не изменены.')}
+  }
+  $('file').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){restore(r.result)};r.readAsText(f);this.value=''};
+  $('dl').onclick=function(){load();var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([locked?LS.get(KEY):JSON.stringify(store)],{type:'application/json'}));
+    a.download='dolya-tv-'+today().k+'-'+p2(today().d)+'.json';document.body.appendChild(a);a.click();a.remove()};
+  $('auto').onclick=function(){var t=LS.get(KEY+':auto');if(t)restore(t);else say('Автокопии пока нет.')};
+  window.addEventListener('storage',function(){load();renderAll()});
+  var seen=today().d+today().k;
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){if(document.activeElement)document.activeElement.blur();return}
+    var x=today(),c=x.d+x.k;load();if(c!==seen){seen=c;now=new Date();Y=now.getFullYear();M=now.getMonth();openDay=x.d}renderAll()});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+
   $('days').addEventListener('mousedown',function(e){if(e.target.closest('.pl'))e.preventDefault()});
   $('days').addEventListener('click',function(e){var b=e.target.closest('.pl');if(!b)return;var inp=b.parentNode.querySelector('input');if(inp.value)inp.value=inp.value.replace(/[+\-−–]$/,'')+b.dataset.op;inp.focus()});
-  $('days').addEventListener('focusout',function(e){var el=e.target;if(el.tagName!=='INPUT'||!/[+\-−–]/.test(el.value))return;var v=calc(el.value);el.value=v||''});
   function shift(n){M+=n;if(M<0){M=11;Y--}if(M>11){M=0;Y++}
     openDay=(Y===now.getFullYear()&&M===now.getMonth())?now.getDate():0;renderAll();window.scrollTo(0,0)}
   $('prev').onclick=function(){shift(-1)};
@@ -297,14 +384,7 @@ nav button.on{background:var(--c3);color:#fff}
       else{$('ta').value=j;$('ta').select();say('Скопируй текст из поля вручную.')}
     });
   };
-  $('imp').onclick=function(){
-    try{
-      var o=JSON.parse($('ta').value);
-      if(!o||typeof o!=='object'||Array.isArray(o))throw 0;
-      if(!confirm('Заменить все данные на приложении данными из копии?'))return;
-      store=o;save();renderAll();$('ta').value='';say('Данные восстановлены.');
-    }catch(e){say('Не удалось прочитать копию. Вставь текст целиком.')}
-  };
+  $('imp').onclick=function(){restore($('ta').value)};
   $('tsv').onclick=function(){
     var rows=[['Дата'].concat(BR.map(function(b){return b.n+', ₽'})).concat(['Оборот за день, ₽'])];
     for(var d=1;d<=dim();d++){var a=getDay(d);rows.push([p2(d)+'.'+p2(M+1)+'.'+Y,a[0]||'',a[1]||'',a[2]||'',sum(a)])}
@@ -314,7 +394,7 @@ nav button.on{background:var(--c3);color:#fff}
   };
   $('clr').onclick=function(){
     if(!confirm('Удалить все данные за '+MN[M]+' '+Y+'?'))return;
-    delete store[mk()];save();renderAll();say('Месяц очищен.');
+    load();if(locked)return;var next=JSON.parse(JSON.stringify(store));delete next[mk()];replaceAll(next,'Очистка месяца '+MN[M]+' '+Y);say('Месяц очищен.');
   };
 
   if(!lsOk){var w=$('warn');w.textContent='Браузер не разрешает сохранять данные на этой странице — после закрытия всё пропадёт. Открой приложение по обычной ссылке (https) или через ярлык на главном экране, а пока делай копию на вкладке «Данные».';w.classList.remove('hid')}
