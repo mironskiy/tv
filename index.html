@@ -393,7 +393,10 @@ nav button.on{background:#b4f34b!important;color:#12170e!important}
     var l=getLog();$('undo').disabled=!l.length;
     $('hist').innerHTML=l.slice(-20).reverse().map(function(e){return '<p>'+new Date(e.t).toLocaleString('ru-RU')+'<br>'+desc(e)+'</p>'}).join('')||'Пока пусто';
   }
-  var qmTimer=null;\n  function showQuickMessage(t){var el=$('qm');el.textContent=t;if(qmTimer)clearTimeout(qmTimer);qmTimer=setTimeout(function(){el.textContent=''},2500)}\n  $('amt').addEventListener('input',function(){$('qm').textContent='';if(qmTimer)clearTimeout(qmTimer)});\n  $('qb').innerHTML=ORD.map(function(i){return '<button type="button" class="btn" data-i="'+i+'" style="border-bottom-color:'+BR[i].c+'">'+BR[i].n+'</button>'}).join('');
+  var qmTimer=null;
+  function showQuickMessage(t){var el=$('qm');el.textContent=t;if(qmTimer)clearTimeout(qmTimer);qmTimer=setTimeout(function(){el.textContent=''},2500)}
+  $('amt').addEventListener('input',function(){$('qm').textContent='';if(qmTimer)clearTimeout(qmTimer)});
+  $('qb').innerHTML=ORD.map(function(i){return '<button type="button" class="btn" data-i="'+i+'" style="border-bottom-color:'+BR[i].c+'">'+BR[i].n+'</button>'}).join('');
   $('qb').onclick=function(e){
     var b=e.target.closest('button');if(!b)return;
     var v=calc($('amt').value),i=+b.dataset.i,x=today();load();
