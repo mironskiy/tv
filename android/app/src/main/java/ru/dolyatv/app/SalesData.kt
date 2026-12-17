@@ -25,6 +25,11 @@ object SalesData {
         JSONObject()
     }
 
+    fun save(c: Context, data: JSONObject) {
+        if (!valid(data)) return
+        saveRaw(c, data)
+    }
+
     private fun saveRaw(c: Context, data: JSONObject) {
         c.getSharedPreferences(PREFS, 0).edit().putString(KEY, data.toString()).apply()
         SalesWidget.refresh(c)
