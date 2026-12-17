@@ -1,0 +1,7 @@
+<resources>
+    <style name="WidgetEntryTheme" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#B7F34B</item>
+        <item name="android:windowBackground">#151716</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
