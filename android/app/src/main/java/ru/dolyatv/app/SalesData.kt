@@ -25,7 +25,7 @@ object SalesData {
  }
  fun valid(o:JSONObject):Boolean {
   val it=o.keys();while(it.hasNext()){val k=it.next();if(!k.matches(Regex("""\d{4}-(0[1-9]|1[0-2])""")))return false
-   val m=o.optJSONObject(k)?:return false;val ds=m.keys();while(ds.hasNext()){val d=ds.next();if(d.toIntOrNull() !in 1..31)return false
+   val m=o.optJSONObject(k)?:return false;val ds=m.keys();while(ds.hasNext()){val d=ds.next();val dn=d.toIntOrNull()?:return false;if(dn !in 1..31)return false
     val a=m.optJSONArray(d)?:return false;if(a.length()!=3)return false
     for(i in 0..2){val n=a.opt(i);if(n !is Number || !n.toDouble().isFinite() || n.toDouble()<0)return false}
    }
