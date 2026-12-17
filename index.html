@@ -248,7 +248,7 @@ nav button.on{background:#b4f34b!important;color:#12170e!important}
     set:function(k,v){if(lsOk){try{localStorage.setItem(k,v);return}catch(e){lsOk=false}}mem[k]=v}
   };
   var KEY='dolya-tv:v1';
-  var BR=[{n:'Левак',c:'var(--c1)'},{n:'Haier',c:'var(--c2)'},{n:'Hisense',c:'var(--c3)'}];
+  var BR=[{n:'Левак',c:'#758071'},{n:'Haier',c:'#c2c9bd'},{n:'Hisense',c:'#b7f34b'}];
   var ORD=[2,1,0];
   var MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
   var WD=['пн','вт','ср','чт','пт','сб','вс'];
@@ -393,14 +393,14 @@ nav button.on{background:#b4f34b!important;color:#12170e!important}
     var l=getLog();$('undo').disabled=!l.length;
     $('hist').innerHTML=l.slice(-20).reverse().map(function(e){return '<p>'+new Date(e.t).toLocaleString('ru-RU')+'<br>'+desc(e)+'</p>'}).join('')||'Пока пусто';
   }
-  $('qb').innerHTML=ORD.map(function(i){return '<button type="button" class="btn" data-i="'+i+'" style="border-bottom-color:'+BR[i].c+'">'+BR[i].n+'</button>'}).join('');
+  var qmTimer=null;\n  function showQuickMessage(t){var el=$('qm');el.textContent=t;if(qmTimer)clearTimeout(qmTimer);qmTimer=setTimeout(function(){el.textContent=''},2500)}\n  $('amt').addEventListener('input',function(){$('qm').textContent='';if(qmTimer)clearTimeout(qmTimer)});\n  $('qb').innerHTML=ORD.map(function(i){return '<button type="button" class="btn" data-i="'+i+'" style="border-bottom-color:'+BR[i].c+'">'+BR[i].n+'</button>'}).join('');
   $('qb').onclick=function(e){
     var b=e.target.closest('button');if(!b)return;
     var v=calc($('amt').value),i=+b.dataset.i,x=today();load();
     var r=((store[x.k]||{})[x.d]||[0,0,0])[i]+($('neg').checked?-v:v);
-    if(!v||r<0){$('qm').textContent=r<0?'Нельзя вычесть больше, чем внесено.':'Введите сумму.';return}
+    if(!v||r<0){showQuickMessage(r<0?'Нельзя вычесть больше, чем внесено.':'Введите сумму.');return}
     if(!setVal(x.k,x.d,i,r))return;
-    $('qm').textContent=BR[i].n+': '+($('neg').checked?'−':'+')+rub(v);$('amt').value='';$('neg').checked=false;renderAll();
+    showQuickMessage(BR[i].n+': '+($('neg').checked?'−':'+')+rub(v));$('amt').value='';$('neg').checked=false;renderAll();
   };
   $('undo').onclick=function(){
     var l=getLog(),e=l.pop();if(!e||!confirm('Отменить: '+desc(e)+'?'))return;
