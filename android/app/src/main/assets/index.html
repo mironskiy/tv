@@ -469,8 +469,10 @@ nav button.on{background:#b4f34b!important;color:#12170e!important}
     }catch(e){say('Это не копия «Доли ТВ». Данные не изменены.')}
   }
   $('file').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){restore(r.result)};r.readAsText(f);this.value=''};
-  $('dl').onclick=function(){load();var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([locked?LS.get(KEY):JSON.stringify(store)],{type:'application/json'}));
-    a.download='dolya-tv-'+today().k+'-'+p2(today().d)+'.json';document.body.appendChild(a);a.click();a.remove()};
+  $('dl').onclick=function(){load();var name='dolya-tv-'+today().k+'-'+p2(today().d)+'.json',content=locked?LS.get(KEY):JSON.stringify(store);
+    if(window.AndroidStorage){window.AndroidStorage.saveBackup(name,content);return}
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'application/json'}));
+    a.download=name;document.body.appendChild(a);a.click();a.remove()};
   $('auto').onclick=function(){var t=LS.get(KEY+':auto');if(t)restore(t);else say('Автокопии пока нет.')};
   window.addEventListener('storage',function(){load();renderAll()});
   var seen=today().d+today().k;
