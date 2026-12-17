@@ -520,7 +520,7 @@ nav button.on{background:#b4f34b!important;color:#12170e!important}
     load();if(locked)return;var next=JSON.parse(JSON.stringify(store));delete next[mk()];replaceAll(next,'Очистка месяца '+MN[M]+' '+Y);say('Месяц очищен.');
   };
 
-  if(!lsOk){var w=$('warn');w.textContent='Браузер не разрешает сохранять данные на этой странице — после закрытия всё пропадёт. Открой приложение по обычной ссылке (https) или через ярлык на главном экране, а пока делай копию на вкладке «Данные».';w.classList.remove('hid')}
+  if(!lsOk&&!window.AndroidStorage){var w=$('warn');w.textContent='Браузер не разрешает сохранять данные на этой странице — после закрытия всё пропадёт. Открой приложение по обычной ссылке (https) или через ярлык на главном экране, а пока делай копию на вкладке «Данные».';w.classList.remove('hid')}
   // манифест для установки на главный экран (работает при открытии по http/https)
   try{
     if(/^https?:$/.test(location.protocol)){
