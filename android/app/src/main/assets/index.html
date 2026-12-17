@@ -497,6 +497,7 @@ nav button.on{background:#b4f34b!important;color:#12170e!important}
   });
 
   function copy(text,done){
+    if(window.AndroidStorage){try{window.AndroidStorage.copyText(text);done(true);return}catch(e){}}
     function fb(){var ta=$('ta');var old=ta.value;ta.value=text;ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}
       if(!ok){done(false)}else{ta.value=old;done(true)}}
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true)},fb)}else fb();
