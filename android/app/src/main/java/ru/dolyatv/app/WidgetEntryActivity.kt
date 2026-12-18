@@ -79,22 +79,35 @@ class WidgetEntryActivity : Activity() {
     }
 
     private fun parseAmount(raw: String): Double? {
-        var value = raw.trim().replace(" ", "").replace("\u00A0", "")
+        var value = raw.trim()
+            .replace(" ", "")
+            .replace("\\u00A0", "")
+            .replace("\\u202F", "")
         if (value.isEmpty()) return null
 
+        // Совместимо с веб-версией: 1.000 и 1,000 — это 1000;
+        // 1250,50 и 1.250,50 — это 1250.50.
         val separators = value.indices.filter { value[it] == '.' || value[it] == ',' }
-        if (separators.size > 1) {
+        if (separators.isNotEmpty()) {
             val last = separators.last()
             val tail = value.length - last - 1
-            value = if (tail == 3 && separators.all { value.length - it - 1 == 3 }) {
-                value.replace(".", "").replace(",", "")
-            } else {
-                value.substring(0, last).replace(".", "").replace(",", "") +
-                    "." + value.substring(last + 1)
+            val allThousands = separators.all { value.length - it - 1 >= 3 } &&
+                separators.zipWithNext().all { (a, b) -> b - a == 4 }
+
+            value = when {
+                allThousands -> value.replace(".", "").replace(",", "")
+                tail in 1..2 -> {
+                    val integerPart = value.substring(0, last).replace(".", "").replace(",", "")
+                    val decimalPart = value.substring(last + 1)
+                    if (integerPart.isEmpty() || decimalPart.any { !it.isDigit() }) return null
+                    "$integerPart.$decimalPart"
+                }
+                tail == 3 && separators.size == 1 ->
+                    value.replace(".", "").replace(",", "")
+                else -> return null
             }
-        } else {
-            value = value.replace(',', '.')
         }
+
         return value.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
     }
 
