@@ -7,23 +7,31 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.round
 
 object SalesData {
     const val PREFS = "dolya_tv_data"
     const val KEY = "dolya-tv:v1"
     private const val LOG_KEY = KEY + ":log"
 
-    // Индексы должны совпадать с веб-версией: Левак, Haier, Hisense.
+    // Индексы совпадают с веб-версией: Левак, Haier, Hisense.
     val brands = listOf("Левак", "Haier", "Hisense")
 
     fun month(): String = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
     fun day(): String = SimpleDateFormat("d", Locale.US).format(Date())
 
-    fun load(c: Context): JSONObject = try {
-        JSONObject(c.getSharedPreferences(PREFS, 0).getString(KEY, "{}") ?: "{}")
-    } catch (_: Exception) {
-        JSONObject()
+    // Не превращаем повреждённые данные в пустую таблицу при записи:
+    // иначе первая новая продажа могла бы затереть старые данные.
+    private fun readValid(c: Context): JSONObject? {
+        val raw = c.getSharedPreferences(PREFS, 0).getString(KEY, null) ?: return JSONObject()
+        return try {
+            JSONObject(raw).takeIf { valid(it) }
+        } catch (_: Exception) {
+            null
+        }
     }
+
+    fun load(c: Context): JSONObject = readValid(c) ?: JSONObject()
 
     fun save(c: Context, data: JSONObject) {
         if (!valid(data)) return
@@ -65,18 +73,28 @@ object SalesData {
 
     private fun changeToday(c: Context, index: Int, amount: Double, subtract: Boolean): Boolean {
         if (index !in 0..2 || !amount.isFinite() || amount <= 0) return false
+        val roundedAmount = round(amount * 100.0) / 100.0
+        if (roundedAmount <= 0.0) return false
+
+        val prefs = c.getSharedPreferences(PREFS, 0)
+        val raw = prefs.getString(KEY, null)
+        val data = if (raw == null) JSONObject() else try {
+            JSONObject(raw).takeIf { valid(it) } ?: return false
+        } catch (_: Exception) {
+            return false
+        }
 
         val monthKey = month()
         val dayKey = day()
-        val data = load(c)
         val monthData = data.optJSONObject(monthKey) ?: JSONObject().also { data.put(monthKey, it) }
         val values = monthData.optJSONArray(dayKey) ?: JSONArray(listOf(0, 0, 0))
         val before = values.optDouble(index, 0.0)
-        val after = if (subtract) before - amount else before + amount
+        val after = if (subtract) before - roundedAmount else before + roundedAmount
         if (after < -0.000001) return false
 
-        values.put(index, (kotlin.math.round(after * 100.0) / 100.0).coerceAtLeast(0.0))
+        values.put(index, (round(after * 100.0) / 100.0).coerceAtLeast(0.0))
         monthData.put(dayKey, values)
+        if (!valid(data)) return false
         addHistory(c, monthKey, dayKey, index, before, values.optDouble(index))
         saveRaw(c, data)
         return true
@@ -124,12 +142,22 @@ object SalesData {
         while (months.hasNext()) {
             val key = months.next()
             if (!key.matches(Regex("""\d{4}-(0[1-9]|1[0-2])"""))) return false
+            val parts = key.split("-")
+            val year = parts[0].toIntOrNull() ?: return false
+            val month = parts[1].toIntOrNull() ?: return false
+            if (year !in 1900..9999) return false
+            val maxDay = Calendar.getInstance().apply {
+                set(Calendar.YEAR, year)
+                set(Calendar.MONTH, month - 1)
+                set(Calendar.DAY_OF_MONTH, 1)
+            }.getActualMaximum(Calendar.DAY_OF_MONTH)
+
             val monthData = data.optJSONObject(key) ?: return false
             val days = monthData.keys()
             while (days.hasNext()) {
                 val dayKey = days.next()
                 val dayNumber = dayKey.toIntOrNull() ?: return false
-                if (dayNumber !in 1..31) return false
+                if (dayNumber !in 1..maxDay || dayKey != dayNumber.toString()) return false
                 val values = monthData.optJSONArray(dayKey) ?: return false
                 if (values.length() != 3) return false
                 for (i in 0..2) {
