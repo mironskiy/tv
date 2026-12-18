@@ -17,9 +17,40 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
+      - name: Configure release signing
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.DOLYA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.DOLYA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.DOLYA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.DOLYA_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > android/app/release-key.jks
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build signed release APK
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          DOLYA_KEYSTORE_PASSWORD: ${{ secrets.DOLYA_KEYSTORE_PASSWORD }}
+          DOLYA_KEY_ALIAS: ${{ secrets.DOLYA_KEY_ALIAS }}
+          DOLYA_KEY_PASSWORD: ${{ secrets.DOLYA_KEY_PASSWORD }}
+        run: gradle -p android :app:assembleRelease
+      - name: Build debug APK (secrets not configured)
+        if: steps.signing.outputs.signed != 'true'
         run: gradle -p android :app:assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Upload signed APK
+        if: steps.signing.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: DolyaTV-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+      - name: Upload debug APK
+        if: steps.signing.outputs.signed != 'true'
+        uses: actions/upload-artifact@v4
         with:
           name: DolyaTV-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
