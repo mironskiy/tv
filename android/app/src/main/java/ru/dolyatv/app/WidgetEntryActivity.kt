@@ -81,8 +81,8 @@ class WidgetEntryActivity : Activity() {
     private fun parseAmount(raw: String): Double? {
         var value = raw.trim()
             .replace(" ", "")
-            .replace("\\u00A0", "")
-            .replace("\\u202F", "")
+            .replace("\u00A0", "")
+            .replace("\u202F", "")
         if (value.isEmpty()) return null
 
         // Совместимо с веб-версией: 1.000 и 1,000 — это 1000;
